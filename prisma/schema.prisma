@@ -1,0 +1,114 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Comic {
+  id            String    @id @default(uuid())
+  title         String
+  series        String?
+  number        Int?
+  year          Int?
+  writer        String?
+  penciler      String?
+  coverArtist   String?
+  publisher     String?
+  genre         String?
+  language      String?   @default("en")
+  summary       String?
+  coverImage    String?
+  filePath      String
+  fileName      String
+  fileSize      Int
+  pageCount     Int?
+  format        String?
+  readStatus    String?   @default("unread")
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  folderId      String?
+  folder        Folder?   @relation(fields: [folderId], references: [id], onDelete: SetNull)
+
+  tags          ComicTag[]
+  collections  ComicCollection[]
+  readProgress  ReadProgress?
+  thumbnails    Thumbnail[]
+}
+
+model Folder {
+  id            String    @id @default(uuid())
+  name          String
+  color         String?
+  icon          String?
+  parentId      String?
+  parent        Folder?   @relation("FolderTree", fields: [parentId], references: [id], onDelete: SetNull)
+  children      Folder[]  @relation("FolderTree")
+  comics        Comic[]
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@unique([name, parentId])
+}
+
+model Tag {
+  id            String    @id @default(uuid())
+  name          String    @unique
+  color         String?
+  comics        ComicTag[]
+  createdAt     DateTime  @default(now())
+}
+
+model ComicTag {
+  comicId       String
+  tagId         String
+  comic         Comic     @relation(fields: [comicId], references: [id], onDelete: Cascade)
+  tag           Tag       @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([comicId, tagId])
+}
+
+model ReadProgress {
+  id            String    @id @default(uuid())
+  comicId       String    @unique
+  comic         Comic     @relation(fields: [comicId], references: [id], onDelete: Cascade)
+  currentPage   Int       @default(0)
+  totalPages    Int       @default(0)
+  lastRead      DateTime  @default(now())
+  bookmarked    Boolean   @default(false)
+}
+
+model Thumbnail {
+  id            String    @id @default(uuid())
+  comicId       String
+  comic         Comic     @relation(fields: [comicId], references: [id], onDelete: Cascade)
+  pageIndex     Int
+  imagePath     String
+  createdAt     DateTime  @default(now())
+
+  @@unique([comicId, pageIndex])
+}
+
+model Collection {
+  id            String    @id @default(uuid())
+  name          String    @unique
+  description   String?
+  color         String?
+  icon          String?
+  comics        ComicCollection[]
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+}
+
+model ComicCollection {
+  comicId       String
+  collectionId  String
+  comic         Comic     @relation(fields: [comicId], references: [id], onDelete: Cascade)
+  collection    Collection @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+  addedAt       DateTime  @default(now())
+
+  @@id([comicId, collectionId])
+}
